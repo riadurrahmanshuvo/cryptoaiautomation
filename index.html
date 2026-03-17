@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto AI Automation — MCP Server</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface2: #18181c;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0efe8;
+    --muted: #7a7870;
+    --accent: #c8f05a;
+    --accent2: #5af0b4;
+    --accent3: #f0a85a;
+    --red: #f05a5a;
+    --serif: 'Instrument Serif', serif;
+    --sans: 'Outfit', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 32px; height: 32px;
+    border: 1px solid rgba(200,240,90,0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.25s ease;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 10px; }
+
+  /* Progress bar */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    background: var(--accent);
+    z-index: 100;
+    transition: width 0.1s;
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  /* Nav */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    padding: 1.25rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    background: rgba(10,10,11,0.8);
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+  .nav-badge {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* Sections */
+  section {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6rem 2.5rem 4rem;
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* Reveal animations */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+  .reveal-delay-5 { transition-delay: 0.5s; }
+  .reveal-delay-6 { transition-delay: 0.6s; }
+
+  /* Hero */
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+  .hero-tag::before {
+    content: '';
+    display: block;
+    width: 20px; height: 1px;
+    background: var(--accent);
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    line-height: 1.08;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  h1 .line2 { color: var(--muted); }
+
+  .hero-sub {
+    font-size: 17px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 560px;
+    margin-bottom: 3rem;
+    font-weight: 300;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 2.5rem;
+    flex-wrap: wrap;
+  }
+  .stat-item { }
+  .stat-num {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--text);
+    display: block;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    display: block;
+  }
+
+  /* Problem section */
+  .problem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-top: 2.5rem;
+  }
+  .problem-item {
+    background: var(--surface);
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .problem-item::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--red);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s ease;
+  }
+  .problem-item.visible::after { transform: scaleX(1); }
+  .problem-icon {
+    font-size: 22px;
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+  .problem-title {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .problem-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Section headings */
+  .section-eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-eyebrow::before {
+    content: '';
+    display: block;
+    width: 20px; height: 1px;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.25rem;
+  }
+  h2 em { font-style: italic; color: var(--accent); }
+  .section-desc {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 560px;
+    font-weight: 300;
+  }
+
+  /* Feature cards */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 2.5rem;
+  }
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+    cursor: default;
+  }
+  .feature-card:hover {
+    border-color: var(--border2);
+    transform: translateY(-2px);
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(200,240,90,0.03));
+    pointer-events: none;
+  }
+  .feature-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 1rem;
+  }
+  .feature-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    margin-bottom: 1rem;
+  }
+  .feature-title {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+  }
+  .feature-desc {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .feature-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 1rem;
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px 7px;
+    letter-spacing: 0.03em;
+  }
+
+  /* Demo section */
+  .demo-window {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-top: 2.5rem;
+  }
+  .demo-titlebar {
+    background: var(--surface2);
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #f05a5a; }
+  .dot-y { background: #f0c85a; }
+  .dot-g { background: var(--accent); }
+  .demo-titlebar-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+  .demo-body { padding: 1.5rem; }
+  .chat-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 1.25rem;
+    align-items: flex-start;
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .chat-row.show { opacity: 1; transform: translateX(0); }
+  .chat-row.ai { flex-direction: row-reverse; }
+  .chat-row.ai .bubble { background: rgba(200,240,90,0.08); border-color: rgba(200,240,90,0.2); }
+  .chat-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+  .bubble {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    font-size: 13px;
+    line-height: 1.6;
+    max-width: 75%;
+  }
+  .bubble .highlight { color: var(--accent); font-weight: 500; }
+  .bubble .up { color: var(--accent2); }
+  .bubble .down { color: var(--red); }
+
+  /* Ticker */
+  .ticker-wrap {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-top: 1rem;
+    background: var(--surface2);
+  }
+  .ticker {
+    display: flex;
+    gap: 0;
+    animation: ticker 18s linear infinite;
+    white-space: nowrap;
+  }
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.6rem 1.5rem;
+    font-family: var(--mono);
+    font-size: 12px;
+    border-right: 1px solid var(--border);
+  }
+  .ticker-price { color: var(--text); }
+  .ticker-change.up { color: var(--accent2); }
+  .ticker-change.dn { color: var(--red); }
+
+  /* P&L Visual */
+  .pnl-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 2.5rem;
+  }
+  .pnl-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  .pnl-label { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  .pnl-value { font-size: 22px; font-weight: 500; font-family: var(--mono); }
+  .pnl-value.up { color: var(--accent2); }
+  .pnl-value.down { color: var(--red); }
+  .pnl-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* Mini chart */
+  .chart-wrap { margin-top: 1.5rem; }
+  .chart-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .chart-label { font-size: 12px; font-family: var(--mono); color: var(--muted); width: 45px; text-align: right; }
+  .chart-bar-bg {
+    flex: 1;
+    height: 28px;
+    background: var(--surface2);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .chart-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 8px;
+  }
+  .chart-bar-fill span { font-size: 11px; font-family: var(--mono); font-weight: 500; }
+  .bar-up { background: linear-gradient(90deg, rgba(90,240,180,0.2), rgba(90,240,180,0.5)); color: var(--accent2); }
+  .bar-dn { background: linear-gradient(90deg, rgba(240,90,90,0.2), rgba(240,90,90,0.5)); color: var(--red); }
+
+  /* Platforms */
+  .platform-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 2rem;
+  }
+  .platform-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    font-size: 13px;
+    transition: border-color 0.2s;
+  }
+  .platform-chip:hover { border-color: var(--border2); }
+  .platform-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* CTA */
+  .cta-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-top: 1rem;
+  }
+  .cta-box::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%;
+    transform: translateX(-50%);
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(200,240,90,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cta-box h2 { font-size: 2.4rem; margin-bottom: 1rem; }
+  .cta-box p { color: var(--muted); font-size: 15px; line-height: 1.7; max-width: 480px; margin: 0 auto 2rem; font-weight: 300; }
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0.85rem 2rem;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .cta-btn:hover { opacity: 0.88; transform: scale(1.02); }
+
+  /* Horizontal rule */
+  .hr { height: 1px; background: var(--border); margin: 0 2.5rem; }
+
+  /* Footer */
+  footer {
+    padding: 2rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    border-top: 1px solid var(--border);
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  /* Floating animation */
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+
+  /* Gradient text */
+  .grad {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Section divider number */
+  .section-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--border2);
+    letter-spacing: 0.1em;
+    position: absolute;
+    right: 0;
+    top: 6rem;
+    writing-mode: vertical-rl;
+  }
+
+  @media (max-width: 640px) {
+    section { padding: 5rem 1.25rem 3rem; }
+    nav { padding: 1rem 1.25rem; }
+    .feature-grid { grid-template-columns: 1fr; }
+    .problem-grid { grid-template-columns: 1fr; }
+    .pnl-grid { grid-template-columns: 1fr 1fr; }
+    h1 { font-size: 2.4rem; }
+    h2 { font-size: 1.9rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="progress-bar" id="progressBar"></div>
+
+<nav>
+  <div class="logo">MCP_CRYPTO</div>
+  <div class="nav-badge">AI-Powered Trading Automation</div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="reveal hero-tag">MCP Server — Built for Crypto Professionals</div>
+  <h1 class="reveal reveal-delay-1">
+    আপনার Crypto Workflow<br>
+    <em>এখন Automate</em><br>
+    <span class="line2">হওয়ার সময় এসেছে।</span>
+  </h1>
+  <p class="hero-sub reveal reveal-delay-2">
+    ১০টা আলাদা app বন্ধ করুন। Claude AI কে একটাই কথা বলুন — সে বাকি সব করে দেবে।
+    Real-time data, portfolio analytics, P&L, technical indicators — সব এক জায়গায়।
+  </p>
+  <div class="hero-stats reveal reveal-delay-3">
+    <div class="stat-item">
+      <span class="stat-num">7+</span>
+      <span class="stat-label">Feature Categories</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">6</span>
+      <span class="stat-label">Exchange & Blockchain Support</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">1</span>
+      <span class="stat-label">জায়গায় সব data</span>
+    </div>
+  </div>
+  <div class="section-num">01 — INTRO</div>
+</section>
+
+<div class="hr"></div>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="reveal section-eyebrow">The Problem</div>
+  <h2 class="reveal reveal-delay-1">Crypto traders রোজ যে <em>সমস্যায়</em> পড়েন</h2>
+  <p class="section-desc reveal reveal-delay-2">সময় নষ্ট হয় data খুঁজতে — decision নেওয়ার সুযোগ তখন চলে যায়।</p>
+
+  <div class="problem-grid">
+    <div class="problem-item reveal reveal-delay-2">
+      <span class="problem-icon">📱</span>
+      <div class="problem-title">Multiple Apps, Scattered Data</div>
+      <p class="problem-desc">Price check করতে CoinGecko, portfolio দেখতে Binance, trade history Excel — সব আলাদা।</p>
+    </div>
+    <div class="problem-item reveal reveal-delay-3">
+      <span class="problem-icon">⏱️</span>
+      <div class="problem-title">Manual Calculation এর ঝামেলা</div>
+      <p class="problem-desc">P&L manually calculate, win rate বের করা, monthly summary বানানো — ঘণ্টার পর ঘণ্টা শুধু data entry।</p>
+    </div>
+    <div class="problem-item reveal reveal-delay-4">
+      <span class="problem-icon">🔔</span>
+      <div class="problem-title">Price Move মিস হয়ে যায়</div>
+      <p class="problem-desc">Support break হলো, resistance touch হলো — কিন্তু আপনি তখন অন্য কাজে। সুযোগ গেল।</p>
+    </div>
+    <div class="problem-item reveal reveal-delay-5">
+      <span class="problem-icon">🧮</span>
+      <div class="problem-title">Technical Analysis এর জটিলতা</div>
+      <p class="problem-desc">RSI, MACD, Bollinger Bands — বুঝতে হলে আলাদা tool, আলাদা chart। সব শিখতেই সময় শেষ।</p>
+    </div>
+  </div>
+  <div class="section-num">02 — PROBLEM</div>
+</section>
+
+<div class="hr"></div>
+
+<!-- SOLUTION DEMO -->
+<section id="demo">
+  <div class="reveal section-eyebrow">How It Works</div>
+  <h2 class="reveal reveal-delay-1">একটাই line। বাকি সব <em>Claude</em> করে।</h2>
+  <p class="section-desc reveal reveal-delay-2">MCP Server Claude এর সাথে connect করলে real data থেকে instant উত্তর পাওয়া যায়।</p>
+
+  <!-- Live ticker -->
+  <div class="ticker-wrap reveal reveal-delay-2">
+    <div class="ticker">
+      <div class="ticker-item"><span>BTC/USDT</span><span class="ticker-price">$67,420</span><span class="ticker-change up">▲ +3.2%</span></div>
+      <div class="ticker-item"><span>ETH/USDT</span><span class="ticker-price">$3,510</span><span class="ticker-change dn">▼ −1.4%</span></div>
+      <div class="ticker-item"><span>BNB/USDT</span><span class="ticker-price">$412</span><span class="ticker-change up">▲ +0.8%</span></div>
+      <div class="ticker-item"><span>SOL/USDT</span><span class="ticker-price">$148</span><span class="ticker-change up">▲ +5.1%</span></div>
+      <div class="ticker-item"><span>ADA/USDT</span><span class="ticker-price">$0.612</span><span class="ticker-change dn">▼ −0.6%</span></div>
+      <div class="ticker-item"><span>XRP/USDT</span><span class="ticker-price">$0.595</span><span class="ticker-change up">▲ +1.9%</span></div>
+      <div class="ticker-item"><span>MATIC</span><span class="ticker-price">$0.882</span><span class="ticker-change dn">▼ −2.1%</span></div>
+      <div class="ticker-item"><span>DOT/USDT</span><span class="ticker-price">$9.14</span><span class="ticker-change up">▲ +0.4%</span></div>
+      <!-- duplicate for seamless loop -->
+      <div class="ticker-item"><span>BTC/USDT</span><span class="ticker-price">$67,420</span><span class="ticker-change up">▲ +3.2%</span></div>
+      <div class="ticker-item"><span>ETH/USDT</span><span class="ticker-price">$3,510</span><span class="ticker-change dn">▼ −1.4%</span></div>
+      <div class="ticker-item"><span>BNB/USDT</span><span class="ticker-price">$412</span><span class="ticker-change up">▲ +0.8%</span></div>
+      <div class="ticker-item"><span>SOL/USDT</span><span class="ticker-price">$148</span><span class="ticker-change up">▲ +5.1%</span></div>
+      <div class="ticker-item"><span>ADA/USDT</span><span class="ticker-price">$0.612</span><span class="ticker-change dn">▼ −0.6%</span></div>
+      <div class="ticker-item"><span>XRP/USDT</span><span class="ticker-price">$0.595</span><span class="ticker-change up">▲ +1.9%</span></div>
+      <div class="ticker-item"><span>MATIC</span><span class="ticker-price">$0.882</span><span class="ticker-change dn">▼ −2.1%</span></div>
+      <div class="ticker-item"><span>DOT/USDT</span><span class="ticker-price">$9.14</span><span class="ticker-change up">▲ +0.4%</span></div>
+    </div>
+  </div>
+
+  <div class="demo-window reveal reveal-delay-3" id="demoWindow">
+    <div class="demo-titlebar">
+      <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+      <div class="demo-titlebar-text">Claude — Crypto Assistant</div>
+    </div>
+    <div class="demo-body" id="demoBody">
+      <div class="chat-row" id="c1">
+        <div class="chat-avatar">You</div>
+        <div class="bubble">আমার BTC আর ETH এর আজকের P&amp;L কত?</div>
+      </div>
+      <div class="chat-row ai" id="c2">
+        <div class="chat-avatar">AI</div>
+        <div class="bubble">
+          <span class="highlight">BTC/USDT</span> → Entry: $61,200 → Now: $67,420<br>
+          P&amp;L: <span class="up">+$620 (+10.1%)</span> ✓<br><br>
+          <span class="highlight">ETH/USDT</span> → Entry: $3,580 → Now: $3,510<br>
+          P&amp;L: <span class="down">−$70 (−1.9%)</span><br><br>
+          Combined today: <span class="up">+$550 net profit</span>
+        </div>
+      </div>
+      <div class="chat-row" id="c3">
+        <div class="chat-avatar">You</div>
+        <div class="bubble">Last 30 দিনে কোন trade এ সবচেয়ে বেশি profit হয়েছে?</div>
+      </div>
+      <div class="chat-row ai" id="c4">
+        <div class="chat-avatar">AI</div>
+        <div class="bubble">
+          🏆 <span class="highlight">Best Trade (30d):</span> SOL/USDT<br>
+          Buy: Mar 3 @ $98 → Sell: Mar 11 @ $141<br>
+          Return: <span class="up">+43.9% (+$215)</span><br><br>
+          Win rate এই মাসে: <span class="highlight">68%</span> (17/25 trades)
+        </div>
+      </div>
+      <div class="chat-row" id="c5">
+        <div class="chat-avatar">You</div>
+        <div class="bubble">BTC এর RSI এখন কত? Oversold কি?</div>
+      </div>
+      <div class="chat-row ai" id="c6">
+        <div class="chat-avatar">AI</div>
+        <div class="bubble">
+          <span class="highlight">BTC RSI (14)</span>: 62.4 — Neutral zone<br>
+          MACD: <span class="up">Bullish crossover ✓</span><br>
+          EMA 50: $64,800 (price above — bullish)<br><br>
+          <span style="color:var(--accent3)">⚡ Suggestion:</span> Strong momentum, next resistance $69,000
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="section-num">03 — DEMO</div>
+</section>
+
+<div class="hr"></div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="reveal section-eyebrow">Full Feature Set</div>
+  <h2 class="reveal reveal-delay-1">যা যা করা যাবে এই <em>MCP Server</em> দিয়ে</h2>
+  <p class="section-desc reveal reveal-delay-2">Crypto trading এর প্রতিটা কাজ automate করার জন্য built।</p>
+
+  <div class="feature-grid">
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-num">01</div>
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">Portfolio Tracker</div>
+      <p class="feature-desc">Real-time portfolio value, প্রতিটা coin এ profit/loss, asset allocation percentage — সব automatically track হবে।</p>
+      <div class="feature-tags">
+        <span class="tag">Real-time</span>
+        <span class="tag">Multi-wallet</span>
+        <span class="tag">Auto P&L</span>
+      </div>
+    </div>
+
+    <div class="feature-card reveal reveal-delay-3">
+      <div class="feature-num">02</div>
+      <div class="feature-icon">💹</div>
+      <div class="feature-title">Trade History & P&L Analytics</div>
+      <p class="feature-desc">Win rate, average return, best ও worst trade, long/short performance — পুরো history এক জায়গায় analyze।</p>
+      <div class="feature-tags">
+        <span class="tag">Win Rate</span>
+        <span class="tag">Drawdown</span>
+        <span class="tag">ROI</span>
+      </div>
+    </div>
+
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-num">03</div>
+      <div class="feature-icon">🌐</div>
+      <div class="feature-title">Real-time Market Data</div>
+      <p class="feature-desc">যেকোনো coin এর live price, 24h change, volume, market cap, top gainers ও losers — instant।</p>
+      <div class="feature-tags">
+        <span class="tag">Live Price</span>
+        <span class="tag">Volume</span>
+        <span class="tag">Market Cap</span>
+      </div>
+    </div>
+
+    <div class="feature-card reveal reveal-delay-3">
+      <div class="feature-num">04</div>
+      <div class="feature-icon">🔔</div>
+      <div class="feature-title">Smart Price Alerts</div>
+      <p class="feature-desc">নির্দিষ্ট level এ গেলে notify, support/resistance break হলে alert, percentage move এ instant notification।</p>
+      <div class="feature-tags">
+        <span class="tag">Level Alert</span>
+        <span class="tag">S/R Break</span>
+        <span class="tag">% Move</span>
+      </div>
+    </div>
+
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-num">05</div>
+      <div class="feature-icon">📐</div>
+      <div class="feature-title">Technical Analysis</div>
+      <p class="feature-desc">RSI, MACD, Moving Average (SMA/EMA), Bollinger Bands, Volume indicator, trend ও momentum — Claude কে জিজ্ঞেস করলেই পাওয়া যায়।</p>
+      <div class="feature-tags">
+        <span class="tag">RSI</span>
+        <span class="tag">MACD</span>
+        <span class="tag">EMA/SMA</span>
+        <span class="tag">Bollinger</span>
+      </div>
+    </div>
+
+    <div class="feature-card reveal reveal-delay-3">
+      <div class="feature-num">06</div>
+      <div class="feature-icon">⛓️</div>
+      <div class="feature-title">Wallet & Blockchain Data</div>
+      <p class="feature-desc">Wallet address দিলে balance, transaction history, gas fee tracker, DeFi position, on-chain data — সব read-only।</p>
+      <div class="feature-tags">
+        <span class="tag">ETH</span>
+        <span class="tag">BSC</span>
+        <span class="tag">Solana</span>
+      </div>
+    </div>
+
+    <div class="feature-card reveal reveal-delay-2" style="grid-column: 1 / -1; background: linear-gradient(135deg, var(--surface) 0%, rgba(200,240,90,0.04) 100%);">
+      <div class="feature-num">07</div>
+      <div class="feature-icon">📋</div>
+      <div class="feature-title">Automated Reports</div>
+      <p class="feature-desc">Daily, weekly, monthly performance summary — automatic generate হবে। Tax calculation এর জন্য trade export, custom date range এ P&L report, portfolio growth tracking।</p>
+      <div class="feature-tags">
+        <span class="tag">Monthly Report</span>
+        <span class="tag">Tax Export</span>
+        <span class="tag">Custom Range</span>
+        <span class="tag">PDF Ready</span>
+      </div>
+    </div>
+  </div>
+  <div class="section-num">04 — FEATURES</div>
+</section>
+
+<div class="hr"></div>
+
+<!-- P&L VISUAL -->
+<section id="analytics">
+  <div class="reveal section-eyebrow">Analytics Preview</div>
+  <h2 class="reveal reveal-delay-1">এভাবে দেখাবে আপনার <em>Monthly P&L</em></h2>
+  <p class="section-desc reveal reveal-delay-2">Claude কে জিজ্ঞেস করলেই এই ধরনের breakdown পাওয়া যাবে — automatically।</p>
+
+  <div class="pnl-grid reveal reveal-delay-2">
+    <div class="pnl-card">
+      <div class="pnl-label">TOTAL P&L</div>
+      <div class="pnl-value up" id="pnl1">+$2,840</div>
+      <div class="pnl-sub">Last 30 days</div>
+    </div>
+    <div class="pnl-card">
+      <div class="pnl-label">WIN RATE</div>
+      <div class="pnl-value up" id="pnl2">68%</div>
+      <div class="pnl-sub">17 win / 8 loss</div>
+    </div>
+    <div class="pnl-card">
+      <div class="pnl-label">BEST TRADE</div>
+      <div class="pnl-value up">+43.9%</div>
+      <div class="pnl-sub">SOL/USDT — Mar 3</div>
+    </div>
+  </div>
+
+  <div class="chart-wrap reveal reveal-delay-3" id="chartWrap">
+    <div style="font-size: 12px; font-family: var(--mono); color: var(--muted); margin-bottom: 1rem; letter-spacing: 0.05em;">TRADE PERFORMANCE — LAST 8 TRADES</div>
+    <div class="chart-bar-row">
+      <div class="chart-label">SOL</div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill bar-up" data-width="88"><span>+43.9%</span></div></div>
+    </div>
+    <div class="chart-bar-row">
+      <div class="chart-label">BTC</div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill bar-up" data-width="62"><span>+10.1%</span></div></div>
+    </div>
+    <div class="chart-bar-row">
+      <div class="chart-label">BNB</div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill bar-up" data-width="45"><span>+7.2%</span></div></div>
+    </div>
+    <div class="chart-bar-row">
+      <div class="chart-label">ADA</div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill bar-up" data-width="28"><span>+4.1%</span></div></div>
+    </div>
+    <div class="chart-bar-row">
+      <div class="chart-label">XRP</div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill bar-dn" data-width="20"><span>−3.2%</span></div></div>
+    </div>
+    <div class="chart-bar-row">
+      <div class="chart-label">DOT</div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill bar-dn" data-width="32"><span>−5.8%</span></div></div>
+    </div>
+    <div class="chart-bar-row">
+      <div class="chart-label">ETH</div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill bar-dn" data-width="12"><span>−1.9%</span></div></div>
+    </div>
+    <div class="chart-bar-row">
+      <div class="chart-label">MATIC</div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill bar-up" data-width="38"><span>+6.3%</span></div></div>
+    </div>
+  </div>
+  <div class="section-num">05 — ANALYTICS</div>
+</section>
+
+<div class="hr"></div>
+
+<!-- PLATFORMS -->
+<section id="platforms">
+  <div class="reveal section-eyebrow">Integrations</div>
+  <h2 class="reveal reveal-delay-1">সব বড় <em>Platform</em> এর সাথে কাজ করে</h2>
+  <p class="section-desc reveal reveal-delay-2">Exchange, market data, blockchain — সব connected।</p>
+
+  <div class="platform-list reveal reveal-delay-2">
+    <div class="platform-chip"><div class="platform-dot" style="background:#f0b90b"></div>Binance</div>
+    <div class="platform-chip"><div class="platform-dot" style="background:#1a56db"></div>Bybit</div>
+    <div class="platform-chip"><div class="platform-dot" style="background:#1f8aea"></div>OKX</div>
+    <div class="platform-chip"><div class="platform-dot" style="background:var(--accent)"></div>CoinGecko</div>
+    <div class="platform-chip"><div class="platform-dot" style="background:#3861fb"></div>CoinMarketCap</div>
+    <div class="platform-chip"><div class="platform-dot" style="background:#627eea"></div>Ethereum</div>
+    <div class="platform-chip"><div class="platform-dot" style="background:#f3ba2f"></div>BSC (BEP-20)</div>
+    <div class="platform-chip"><div class="platform-dot" style="background:#9945ff"></div>Solana</div>
+    <div class="platform-chip"><div class="platform-dot" style="background:#e2761b"></div>MetaMask</div>
+    <div class="platform-chip"><div class="platform-dot" style="background:#3375bb"></div>Trust Wallet</div>
+  </div>
+
+  <div style="margin-top: 2.5rem; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;" class="reveal reveal-delay-3">
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; text-align: center;">
+      <div style="font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--accent); margin-bottom: 4px;">Read-Only</div>
+      <div style="font-size: 11px; color: var(--muted);">Wallet access — আপনার fund safe</div>
+    </div>
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; text-align: center;">
+      <div style="font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--accent2); margin-bottom: 4px;">Live API</div>
+      <div style="font-size: 11px; color: var(--muted);">Real-time data, no delay</div>
+    </div>
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; text-align: center;">
+      <div style="font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--accent3); margin-bottom: 4px;">Secure</div>
+      <div style="font-size: 11px; color: var(--muted);">No private key required</div>
+    </div>
+  </div>
+  <div class="section-num">06 — PLATFORMS</div>
+</section>
+
+<div class="hr"></div>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-box reveal">
+    <div class="reveal-delay-1 section-eyebrow" style="justify-content: center; margin-bottom: 1.5rem;">Ready to Automate?</div>
+    <h2 class="reveal reveal-delay-2">আগ্রহী হলে<br><em>DM করুন।</em></h2>
+    <p class="reveal reveal-delay-3">
+      আপনার Crypto workflow কে next level এ নিয়ে যেতে চাইলে — একটা message করুন।
+      Live demo দেখানো হবে, আপনার actual data দিয়ে।
+    </p>
+    <button class="cta-btn reveal reveal-delay-4">
+      Message করুন →
+    </button>
+    <div style="margin-top: 2rem; font-size: 12px; color: var(--muted); font-family: var(--mono);">
+      #Crypto #AI #MCP #Trading #Automation #ClaudeAI #Web3
+    </div>
+  </div>
+  <div class="section-num">07 — CTA</div>
+</section>
+
+<footer>
+  <span>Built with Claude AI × MCP Server</span>
+  <span>2025</span>
+</footer>
+
+<script>
+// Cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx - 4 + 'px';
+  cursor.style.top = my - 4 + 'px';
+  ring.style.left = mx + 'px';
+  ring.style.top = my + 'px';
+});
+
+// Progress bar
+const pb = document.getElementById('progressBar');
+window.addEventListener('scroll', () => {
+  const scrolled = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+  pb.style.width = scrolled + '%';
+});
+
+// Intersection observer for reveals
+const revealEls = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      // problem items for line animation
+      if (entry.target.classList.contains('problem-item')) {
+        entry.target.classList.add('visible');
+      }
+    }
+  });
+}, { threshold: 0.15 });
+revealEls.forEach(el => observer.observe(el));
+
+// Animate chat rows sequentially
+const chatRows = [
+  document.getElementById('c1'),
+  document.getElementById('c2'),
+  document.getElementById('c3'),
+  document.getElementById('c4'),
+  document.getElementById('c5'),
+  document.getElementById('c6'),
+];
+const demoObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      chatRows.forEach((row, i) => {
+        setTimeout(() => row && row.classList.add('show'), i * 500);
+      });
+      demoObserver.disconnect();
+    }
+  });
+}, { threshold: 0.2 });
+const demoWindow = document.getElementById('demoWindow');
+if (demoWindow) demoObserver.observe(demoWindow);
+
+// Animate chart bars
+const chartObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      document.querySelectorAll('.chart-bar-fill').forEach((bar, i) => {
+        const w = bar.getAttribute('data-width');
+        setTimeout(() => { bar.style.width = w + '%'; }, i * 100);
+      });
+      chartObserver.disconnect();
+    }
+  });
+}, { threshold: 0.3 });
+const chartWrap = document.getElementById('chartWrap');
+if (chartWrap) chartObserver.observe(chartWrap);
+
+// Counter animation
+function animateCounter(el, start, end, prefix, suffix, duration) {
+  let startTime = null;
+  function step(timestamp) {
+    if (!startTime) startTime = timestamp;
+    const progress = Math.min((timestamp - startTime) / duration, 1);
+    const val = Math.floor(progress * (end - start) + start);
+    el.textContent = prefix + val.toLocaleString() + suffix;
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+const statsObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      setTimeout(() => animateCounter(document.getElementById('pnl1'), 0, 2840, '+$', '', 1500), 200);
+      statsObserver.disconnect();
+    }
+  });
+}, { threshold: 0.5 });
+const pnl1 = document.getElementById('pnl1');
+if (pnl1) statsObserver.observe(pnl1);
+</script>
+</body>
+</html>
